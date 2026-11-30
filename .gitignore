@@ -1,0 +1,12 @@
+# Compilación y salidas locales
+target/
+r7-output*/
+runtime/
+*.log
+__pycache__/
+
+# El dataset anual no se versiona (se procesa en 205m05); solo datos sintéticos de prueba
+*.csv
+*.csv.gz
+!src/**/src/test/resources/**/*.csv
+!resultados/**/*.csv
