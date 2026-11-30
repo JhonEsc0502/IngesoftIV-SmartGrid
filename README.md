@@ -20,6 +20,8 @@ El proyecto cubre dos flujos de trabajo:
 | `src/simulador-ami/` | Simuladores concurrentes de medidores inteligentes, macromedidores y terminales de campo, con reenvío desde journal. |
 | `scripts/r7/` | Ejecución del análisis histórico en ambas arquitecturas y series de mediciones. |
 | `scripts/operational/` | Despliegue del tiempo real distribuido, demo de la consola del COD, prueba de integración, pruebas de carga y de confiabilidad. |
+| `resultados/r7/` | Resultados del balance energético anual y evidencia de las corridas del histórico (tiempos, CPU, memoria y carga del servidor), monolito vs. distribuido. |
+| `resultados/operacional/` | Evidencia del tiempo real: pruebas de carga (`resumen.csv`), confiabilidad con el gateway caído e integración del distribuido. |
 | `resultados/graficas/` | Gráficas de las pruebas de carga del tiempo real: monolito vs. distribuido con 1 y 2 workers. |
 
 ## Ejecución
