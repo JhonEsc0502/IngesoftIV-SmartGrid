@@ -4,10 +4,8 @@ Proyecto final de Ingeniería de Software IV. El sistema simula una infraestruct
 
 El proyecto cubre dos flujos de trabajo:
 
-- **Medición en tiempo real.** El sistema recibe los datagramas que envían los medidores inteligentes y macromedidores simulados.
-- **Análisis histórico (R7).** A partir de un año de lecturas, el sistema calcula el balance energético mensual y las pérdidas no técnicas por transformador y circuito para identificar los casos críticos.
-
-
+- **Medición en tiempo real.** El sistema recibe los datagramas que envían los medidores inteligentes, macromedidores y terminales de campo simulados, los persiste y muestra el estado de la red en la consola del COD.
+- **Análisis histórico (R7).** A partir de un año de lecturas (757 millones), el sistema calcula el balance energético mensual y las pérdidas no técnicas por transformador y circuito para identificar los casos críticos.
 
 ## Estructura del proyecto
 
@@ -16,12 +14,27 @@ El proyecto cubre dos flujos de trabajo:
 | [docs/Informe Arquitectura SmartGrid AMI.pdf](docs/Informe%20Arquitectura%20SmartGrid%20AMI.pdf) | Documento maestro de arquitectura. Reúne las decisiones de diseño, las vistas UML y la evaluación experimental. |
 | [docs/diagramas/](docs/diagramas/) | Exportaciones del diagrama de casos de uso contextual (CUC) y del diagrama de despliegue (Deployment), en PDF y PNG. |
 | [model/SmartGrid AMI Architecture.vpp](model/SmartGrid%20AMI%20Architecture.vpp) | Modelo fuente de los diagramas UML 2.5, editable en Visual Paradigm. |
-| `src/monolito-base/` | Implementación monolítica de referencia para recibir datagramas en tiempo real y procesar el histórico anual. |
-| `src/arquitectura-distribuida/` | Implementación distribuida que aplica los patrones arquitectónicos seleccionados a los mismos dos flujos. |
-| `src/simulador-ami/` | Simulador concurrente de medidores inteligentes, macromedidores y terminales de campo, acompañado de los scripts de despliegue. |
-| `README.md` | Guía del proyecto. La entrega final incluirá aquí los pasos para desplegar el sistema, cargar el dataset anual simulado y reproducir los experimentos. |
+| `src/analitica-r7/` | Núcleo del análisis histórico R7: lectura por streaming del dataset, energía mensual por medidor, balance, % de pérdidas y ranking de críticos. Lo comparten ambas implementaciones. |
+| `src/monolito-base/` | Monolito: recepción síncrona de datagramas con persistencia en PostgreSQL, consola del COD en tiempo real (MVC + Observer, por zona asignada) y análisis R7 secuencial. |
+| `src/arquitectura-distribuida/` | Distribuido: ingesta operativa (gateway, enrutamiento, RabbitMQ, workers con Strategy, persistencia idempotente), análisis R7 Coordinator-Worker por mes, balance en PostgreSQL, API HTTP y despliegue con Docker Compose. |
+| `src/simulador-ami/` | Simuladores concurrentes de medidores inteligentes, macromedidores y terminales de campo, con reenvío desde journal. |
+| `scripts/r7/` | Ejecución del análisis histórico en ambas arquitecturas y series de mediciones. |
+| `scripts/operational/` | Despliegue del tiempo real distribuido, demo de la consola del COD, prueba de integración, pruebas de carga y de confiabilidad. |
+| `resultados/graficas/` | Gráficas de las pruebas de carga del tiempo real: monolito vs. distribuido con 1 y 2 workers. |
 
-Las tres rutas de `src/` corresponden a la organización prevista para el código. Su publicación en esta rama está pendiente.
+## Ejecución
+
+Requiere Java 17, Maven y Docker. El dataset anual se procesa en el servidor 205m05 y no se incluye en el repositorio.
+
+| Comando | Qué hace |
+| --- | --- |
+| `cd src/analitica-r7 && mvn install`, luego `mvn package` en cada módulo | Compila y corre las pruebas: R7 (38), monolito (5) y distribuido (3) |
+| `bash scripts/operational/cod_demo_205m05.sh start` | Monolito con PostgreSQL, consola del COD (`admin` / `admin123`) y simuladores enviando datagramas |
+| `bash scripts/r7/run_r7_remote.sh <monolito.jar>:<analitica-r7.jar> <config> 4g --monolith` | Análisis histórico del año dentro del monolito |
+| `bash scripts/r7/run_r7_distributed_remote.sh <dist> <config> <N>` | Análisis histórico distribuido con N workers sobre RabbitMQ |
+| `bash scripts/operational/prueba_integracion_205m05.sh` | Tiempo real distribuido de punta a punta: simuladores, idempotencia, validación y journal |
+| `bash scripts/operational/benchmark/serie_carga_205m05.sh <salida>` | Pruebas de carga del tiempo real (monolito vs. distribuido) |
+| `bash scripts/operational/benchmark/confiabilidad_205m05.sh <salida>` | Confiabilidad: alarmas `LAST_GASP` con el gateway caído |
 
 ### Organización del informe de arquitectura
 
